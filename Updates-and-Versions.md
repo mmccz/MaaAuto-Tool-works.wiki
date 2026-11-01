@@ -4,16 +4,17 @@
 
 ---
 
-## Ways to update
+## How updates work
 
-| Way | Entry | Notes |
+| Way | Entry point | Notes |
 | --- | --- | --- |
-| Manual check | About → "Check for updates" | immediate; shows version diff and release notes |
-| Check on start | Settings → General → auto check (on by default) | 5 s after launch, background thread |
-| Auto download + update | Settings → General → auto update (off by default) | updates as soon as a new version appears; waits for a running task |
-| Manual overwrite | run a new `MaaAuto_Setup_v*.exe` | config and logs are preserved |
+| Manual check | About → "Check for updates" | Instant, shows the version comparison and release notes |
+| Automatic check | Settings → General → auto check (on by default) | Background check 5 s after start, never blocks the UI |
+| Auto download and install | Settings → General → auto download (off by default) | Installs by itself; **since 2.0 only between two runs**, and a failure pauses retries for 24 hours |
+| Manual overwrite | Download the new `MaaAuto_Setup_v*.exe` and install | Config and logs are preserved |
 
-During an update the app is asked to exit; the updater replaces files and restarts it, **keeping the original launch mode** (including autostart).
+The app is asked to exit, the updater replaces the files and relaunches it, **keeping the original launch mode** (including autostart).
+If the update happened between two runs, the restarted app resumes the round that did not finish (`--resume-run`).
 
 ---
 
@@ -23,20 +24,23 @@ During an update the app is asked to exit; the updater replaces files and restar
 2. If the delta does not apply (base files changed, several versions jumped) it silently falls back to the full `MaaAuto_payload_v{new}.zip` (tens of MB);
 3. In both cases `config/`, `logs/` and `.maaauto.json` are **never replaced**.
 
-> The 1.4.6 delta is about 30 MB because the bundled dependency versions changed; the upgrade procedure is unchanged and you do not need to download the full package manually.
+> **The 2.0.0 delta is only 668 KB** (1.4.6 → 2.0.0). The 29.8 MB delta of 1.4.6 came from unpinned dependencies rebuilding the Qt DLLs;
+> since 2.0 both `requirements.txt` files pin exact versions, so deltas should stay in that range.
 
 **Failures roll back automatically** and write the reason to `config/upgrade_failed.flag`, shown on the next start. The upgrade log is `logs/upgrading.log`.
+
+**1.4.1 and older**: their releases were removed on 2026-11-01, so those versions get the full package.
 
 ---
 
 ## Channels
 
-| Channel | What you see |
+| Channel | What it sees |
 | --- | --- |
-| `stable` (default) | only official releases (`releases/latest`) |
-| `beta` | also pre-releases (`1.0.1b1` / `1.0.1rc1`) |
+| `stable` (default) | Only official releases (`releases/latest`) |
+| `beta` | Also pre-releases (`1.0.1b1` / `1.0.1rc1`) |
 
-The channel only controls **which versions are visible**; the upgrade path is identical. To return to stable, wait for a higher stable version or reinstall with the full installer.
+Channels only change *which* versions are visible; the upgrade mechanism is identical. To go back to stable, wait for a higher stable version or reinstall the full package.
 
 ---
 
@@ -44,46 +48,57 @@ The channel only controls **which versions are visible**; the upgrade path is id
 
 | Change | Which number | Example |
 | --- | --- | --- |
-| new features, mechanism changes | `X.Y` | 1.4.x → 1.5.0 |
-| fixes, copy, polish | `X.Y.Z` | 1.4.5 → 1.4.6 |
-| pre-release | suffix | 1.5.0b1, 1.5.0rc1 |
+| new features, mechanism changes | `X.Y` | 1.4.x → 2.0.0 |
+| fixes, copy, polish | `X.Y.Z` | 2.0.0 → 2.0.1 |
+| pre-release | suffix | 2.0.1b1, 2.0.1rc1 |
 
-Both repos (app and installer) always share the version, and tags are `vX.Y.Z`.
+The app and the installer (`MaaAutoInstaller/`) always share the version; tags are `vX.Y.Z`. Since 2.0.0 the `X` segment is `2`.
 
 ---
 
-## What is in 1.4.6
+## What is in 2.0.0
 
-- **Unified dialog styling**: every dialog now shares the main window's buttons, radii and text colours — no more black-on-black text or native grey buttons in the dark theme;
-- **Table headers no longer turn white** in the dark theme;
-- consistent padding and button labels across the time picker, process picker, announcements, tutorial and update dialogs;
-- new **Chinese and English user guides** (`docs/guide/zh-CN.md`, `docs/guide/en-US.md`) — this wiki grew out of them.
+**A new way of driving the tools: config injection + log judgement instead of screenshot-and-click.**
+
+- **MAA is driven by config injection** — "Startup → Run directly" is written into the active scheme before launch; the written keys are restored byte for byte afterwards and a kill/power loss is compensated on the next start;
+- **MaaEnd runs from the command line** — `--autostart --instance <name> --quit-after-run`;
+- **Results come from logs** — `debug/gui.log` and MaaEnd's stdout distinguish all done / partially failed / emulator unreachable / no tasks selected / timeout / stopped; "cannot tell" is never reported as success;
+- **Run control group** — control mode, MaaEnd instance, stage retries, update timing, keep-upstreams, launcher process;
+- **Four-step first-run wizard + read-only self-check** — paths, config folder, task queue, MaaEnd's closing task, upstream schedule conflicts;
+- **Reversible injection + update takeover** — MAA's startup update check / auto download / update prompt / announcement popup are switched off during a run and restored afterwards; a registered pending update package is detached and re-registered after the round;
+- **Per-stage teardown** — MAA → MaaEnd → Hypergryph launcher `Games.exe` (`taskkill /F /T` tree kill); `keep_upstream` keeps them;
+- **Pinned dependencies** — both `requirements.txt` files pin exact versions so deltas stop ballooning;
+- the 1.x vision/click path is kept as the compatibility mode (`control: "click"`).
 
 Full history: [CHANGELOG](https://github.com/mmccz/MaaAuto-Tool-works/blob/main/CHANGELOG.md).
 
 ---
 
-## Announcements do not need a release
+## Announcements need no release
 
-- The source is `MaaAutoProject/resources/announcements.json` in the repo;
-- The app fetches it from `raw.githubusercontent.com` (jsDelivr mirror as fallback) and caches it to `config/announcements_cache.json`;
-- A new `id`, or a changed `updated`, marks the entry unread (red dot + one popup);
-- Offline, the cached copy is used, then the copy shipped with the installer.
+The home-page announcements are not compiled into the app:
+
+- the source is `MaaAutoProject/resources/announcements.json` in the repo;
+- at start the app fetches it from `raw.githubusercontent.com` (falling back to a jsDelivr mirror) and caches it in `config/announcements_cache.json`;
+- a new `id` — or a changed `updated` — shows the red dot and pops the dialog once;
+- offline it uses the cache, then the copy bundled with the installer.
+
+**The judgement rules (`resources/log_rules.json`) use the same dual-source channel**: when an upstream changes its closing wording, edit that file and push to `main` — no release needed.
 
 ---
 
-## What "installer too old" means
+## What does "installer too old" mean?
 
-The app requires a minimum installer version. If the installed updater cannot handle a newer upgrade flow, the app says so.
+There is a minimum installer version. After the app updates, an older installer may not understand the new upgrade flow and shows "installer too old".
 
-Fix: install the **full package** once; the installer updates too and automatic updates work again.
+Fix: install the **full package** once — the installer updates too, and in-app upgrades work again.
 
 ---
 
 ## Manual downgrade
 
-There is no one-click downgrade:
+There is no one-click downgrade. To roll back:
 
-1. download the target version's `MaaAuto_Setup_v*.exe`;
-2. install over the current one (config and logs are preserved);
-3. temporarily disable "auto check for updates", otherwise it will prompt again right away.
+1. download the target `MaaAuto_Setup_v*.exe`;
+2. install over the current version (config and logs are kept);
+3. turn "Settings → General → auto check for updates" off for a while, or it will offer the upgrade again.

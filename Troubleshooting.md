@@ -23,7 +23,10 @@ Order: what to do first → symptom table → deep dives.
 | "Template missing" | template deleted or renamed | restore the built-in or re-capture |
 | "Window not visible" | minimised / off-screen / RDP disconnected | restore the window; avoid disconnected RDP |
 | Low "Test match" score | MAA/MaaEnd redesign, language or scaling changed | re-capture, lower threshold, check UI language |
-| Hit but the click does not land | window covered, focus not obtained, game ignores background messages | enable "activate before click" and "click verify"; keep main window minimised |
+| MAA starts but the tasks never begin | no tasks in the scheme / blocked by an update prompt / no readiness marker within 90 s | read `<MAA dir>\debug\gui.log`; make sure tasks are ticked; switch to click mode if needed |
+| "MAA is already running" | 2.0 drives MAA by writing its config and will not take over a running instance | quit MAA (including the tray icon), or switch to click mode |
+| Result is "cannot tell" | the upstream changed its closing wording | judgement rules update remotely; restart MaaAuto, and export logs if it persists |
+| Hit but the click does not land (click mode only) | window covered, focus not obtained, game ignores background messages | enable "activate before click" and "click verify"; keep main window minimised |
 | "Emulator failed to start" | emulator crashes instantly, ADB broken, wrong process name | start it manually once; verify the name |
 | Emulator not closed after a run | MAA "exit emulator when finished" not enabled | see [MAA and MaaEnd Setup](MAA-and-MaaEnd-Setup) |
 | Every run waits the full 2 hours | MaaEnd lacks the final "close program / close emulator" task, or it is misplaced | append it at the end |
@@ -36,7 +39,7 @@ Order: what to do first → symptom table → deep dives.
 
 ---
 
-## Deep dive: matching fails
+## Deep dive: matching fails (click mode only)
 
 ```
 Settings → Vision & click → Test match
@@ -55,7 +58,7 @@ Also:
 
 ---
 
-## Deep dive: clicks have no effect
+## Deep dive: clicks have no effect (click mode only)
 
 | Check | Expected |
 | --- | --- |

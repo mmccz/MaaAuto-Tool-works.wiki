@@ -78,17 +78,20 @@ Settings → Process & timeouts:
 
 - Common emulators work (MuMu and others) as long as the process name is right and the window is visible;
 - **No multi-instance support**: one MaaAuto instance ↔ one MAA ↔ one MaaEnd;
-- MaaAuto minimises MAA / MaaEnd after a run and brings them back before the next one, so they do not fight over the window;
+- 2.0 **closes each stage's own process** as it finishes (MAA → MaaEnd → Hypergryph launcher `Games.exe`), so nothing is left running; turn on "Run control → keep upstreams" when debugging (they are minimised instead of closed);
+- config injection **does not need the window in the foreground**; bringing windows back only matters in click mode;
 - A disconnected RDP session makes windows invisible and breaks matching — do not rely on disconnected RDP for an unattended machine.
 
 ---
 
 ## After updating MAA / MaaEnd
 
-Upstream updates often **change button rendering**, so templates may no longer match:
+> This section only affects the compatibility mode (`control: "click"`). The default config-injection mode never looks at the screen, so a redesign, theme or window-size change cannot break a run.
+
+In click mode, upstream updates often **change button rendering**, so templates may no longer match:
 
 1. Settings → Vision & click → "Test match" and read the score;
 2. Clearly below the threshold (0.80 default) → press "Capture template", select just the button, save into `config/templates/`;
 3. Same-name files in `config/templates/` **override built-ins** and apply immediately — no release needed.
 
-Details: [Settings Reference](Settings-Reference), section "Vision and click".
+Details: [Settings Reference](Settings-Reference), section "Vision and click (compatibility mode)".

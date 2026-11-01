@@ -6,12 +6,14 @@ For people changing code, running tests, and cutting releases. **If you only use
 
 ---
 
-## Two repositories
+## Repository
 
-| Repo | Responsibility | Stack |
+There is **one** repo since 2026-11-01 (the installer was merged in):
+
+| Path | Responsibility | Stack |
 | --- | --- | --- |
-| [MaaAuto-Tool-works](https://github.com/mmccz/MaaAuto-Tool-works) | Main app: UI, scheduler, vision, clicking, push, update check | Python 3.15 + PySide6 + OpenCV |
-| [MaaAuto-Installer](https://github.com/mmccz/MaaAuto-Installer) | Installer / updater / uninstaller + release tooling | Python + Inno Setup |
+| [MaaAuto-Tool-works](https://github.com/mmccz/MaaAuto-Tool-works) | Main app: UI, scheduler, config injection / compatibility clicking, log judgement, push, update check | Python 3.15 + PySide6 + OpenCV |
+| ↳ `MaaAutoInstaller/` | Installer / updater / uninstaller + release tooling | Python + Inno Setup |
 
 **Since 1.0.0 the app is prebuilt in CI**: user machines never run Python, pip or PyInstaller.
 
@@ -63,14 +65,32 @@ py main.py
 
 ---
 
+## Key modules added in 2.0
+
+| File | Purpose |
+| --- | --- |
+| `upstream.py` | Upstream contract (`Issue` / `Outcome` / `Upstream`) so orchestration can be tested with fakes |
+| `run_state.py` | Seven-state run log + per-stage resume (`--resume-run`) |
+| `log_monitor.py` | Incremental tail, continuation-line merging, rule matching, both judges |
+| `injector.py` | Active-scheme injection, byte-exact backup/restore, crash compensation |
+| `upstream_maa.py` / `upstream_maaend.py` | The two upstream adapters (readiness, judgement, teardown) |
+| `orchestrator.py` | Single source of truth for a run, classified retries, circuit breaker |
+| `selfcheck.py` / `ui/setup_wizard.py` | Read-only self-check + four-step first-run wizard |
+| `maaend_update.py` | MaaEnd pending-update hand-off |
+| `resources/log_rules.json` | Judgement rules (same remote channel as announcements) |
+
+---
+
 ## Tests
 
 ```powershell
-# run in each repo root
+# main app (repo root)
 py -m pytest tests -q
+# installer (subfolder)
+cd MaaAutoInstaller; py -m pytest tests -q
 ```
 
-- Current size: **214** tests in the app, **99** in the installer (as of 1.4.6);
+- Current size: **362** tests in the app, **99** in the installer (as of 2.0.0);
 - Tests are **pure logic**: no screen capture, no real mouse injection, no network (all calls mocked);
 - Tests asserting Chinese copy assert the exact Chinese string — changing copy changes tests, deliberately;
 - The `tests` workflow runs both suites on push / PR to `main` (markdown-only changes are skipped).
@@ -89,7 +109,7 @@ py -m pytest tests -q
 
 ---
 
-## Frozen contract (changing it means releasing both repos)
+## Frozen contract (changing it means releasing app and installer together)
 
 `app_info.py` ↔ installer `installer/contract.py`:
 
@@ -107,7 +127,7 @@ The two sides only shake hands through three files:
 | `config/upgrade_failed.flag` | updater | app | JSON, deleted after showing the dialog |
 | `config/last_launch_args.json` | app | updater | restores `--autostart` etc. on relaunch |
 
-> Changing the contract is a protocol change: both repos must ship together, otherwise upgrades break for existing users.
+> Changing the contract is a protocol change: the app and the installer must ship together, otherwise upgrades break for existing users.
 
 ---
 
@@ -118,7 +138,7 @@ The two sides only shake hands through three files:
 cd MaaAutoProject
 py build.py
 
-# 2) installer / payload / delta (in the installer repo)
+# 2) installer / payload / delta (run at the repo root; the script lives in MaaAutoInstaller/)
 py MaaAutoInstaller\build_release.py --source-dir <app dir> --delta-auto
 #    skip rebuilding the app if already built; CI passes no --iscc and the script auto-detects Inno Setup
 
@@ -132,7 +152,7 @@ Release SOP:
 1. change code / docs, run both test suites;
 2. bump all three version fields: `app_info.APP_VERSION`, `MaaAutoInstaller/VERSION`, `installer/__init__.__version__`;
 3. update `CHANGELOG.md`, `RELEASE_NOTES.md` (it becomes the release body), README badges, and the announcement JSON `updated`;
-4. push both repos → tag `vX.Y.Z` and push the tag;
+4. push `main` → tag `vX.Y.Z` and push the tag;
 5. the `release` workflow (Python 3.15) builds and **publishes directly**: Setup / Online / payload / delta / `SHA256SUMS.txt`;
 6. verify the release assets and `SHA256SUMS.txt`, then archive the release notes.
 

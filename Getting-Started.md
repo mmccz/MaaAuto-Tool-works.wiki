@@ -56,7 +56,8 @@ Python 3.11+ (development and CI use 3.15). Use the python.org build, **not** th
 - [ ] **MaaEnd**: task list → append "Close program" or "Close emulator" as the **last** item
 - [ ] **MaaAuto → Settings → Paths**: `MAA.exe` and `MaaEnd.exe` (leave one empty if unused)
 - [ ] **Settings → Process & timeouts**: emulator process name (default `MuMuPlayer.exe`), PC game process (default `Endfield.exe`)
-- [ ] **Settings → Vision & click**: start with defaults, press "Test match" to confirm a hit
+- [ ] **Settings → Run control**: keep control mode at "Config injection"; pick the right MaaEnd instance when MaaEnd has several
+- [ ] **Settings → Vision & click** (compatibility mode): only used when control mode is "Click"
 - [ ] **Settings → Schedule & push** (optional): times, ServerChan SendKey or webhook
 - [ ] **Settings → Appearance** (optional): theme, accent, language, UI scale
 
@@ -68,7 +69,7 @@ Not sure what a setting does? See [Settings Reference](Settings-Reference).
 
 1. Start the emulator once by hand and confirm the game loads;
 2. Go back to MaaAuto's home page and press **▶ Run now**;
-3. Watch the log: target launched → button found and clicked → waiting for exit → result pushed.
+3. Watch the log: MAA's config written and MAA launched → "connecting to emulator / LinkStartWithTasks" → tasks completing one by one → MAA closed and its config restored → MaaEnd launched → teardown → result pushed.
 
 **Success looks like this:**
 
@@ -87,7 +88,7 @@ Not sure what a setting does? See [Settings Reference](Settings-Reference).
 | --- | --- |
 | run automatically every day | [Tasks and Scheduling](Tasks-and-Scheduling) |
 | start with Windows | same page, "Autostart" section |
-| image matching fails | [Troubleshooting](Troubleshooting) |
+| image matching fails (click mode only) | [Troubleshooting](Troubleshooting) |
 | new machine / new resolution | [Settings Reference](Settings-Reference) + [Troubleshooting](Troubleshooting) |
 | migrate or uninstall | [FAQ](FAQ) |
 

@@ -28,10 +28,19 @@ Older installs can leave a stale value; one launch corrects it.
 In order: paths correct? MAA has "exit emulator when finished"? what is the first error in the log? See [MAA and MaaEnd Setup](MAA-and-MaaEnd-Setup).
 
 **Q Will it launch MAA / MaaEnd twice?**
-No. If already running, it brings the existing window to front.
+The 2.0 default (config injection) **will not take over a running MAA**: it reports an error and asks you to quit MAA first (or switch control mode to "Click"). MaaEnd is started from the command line and is not affected.
+
+**Q It says "MAA is already running".**
+Quit MAA first (including the tray icon), or switch "Settings → Run control → Control mode" to "Click".
+
+**Q MAA starts but the tasks never begin.**
+It fails after 90 s when the readiness marker never shows. Read `<MAA dir>\debug\gui.log`, make sure the active scheme has tasks, and check that no update or announcement popup is covering the window; switch to click mode from Self-check if needed.
+
+**Q The result is "cannot tell".**
+The upstream changed its closing wording. Judgement rules update remotely — restart MaaAuto to fetch them; if it still fails, export the logs and report it.
 
 **Q The emulator is not closed after a run.**
-One of the hard requirements is missing: MAA "exit emulator when finished", or the final MaaEnd "close program / close emulator" task.
+One of the hard requirements is missing: MAA "exit emulator when finished", or the final MaaEnd "close program / close emulator" task. 2.0 also closes the Hypergryph launcher at the end of the MaaEnd stage (only `Games.exe`).
 
 **Q The button does nothing and says "Stop task".**
 A run is in progress. Pressing it aborts the run (within a second).
@@ -47,7 +56,7 @@ The installed build uses scheduled task `MaaAuto` (at logon, highest privileges)
 
 ---
 
-## Vision and clicking
+## Vision and clicking (compatibility mode)
 
 **Q "Link Start!" / "Start Task" is never found.**
 Settings → Vision & click → "Test match" and read the score. If below the threshold: lower it to 0.70, widen the scale range, or re-capture the template. Failure screenshots sit next to the log as `find_fail_*.png`.

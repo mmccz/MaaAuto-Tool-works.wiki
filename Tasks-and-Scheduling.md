@@ -1,6 +1,6 @@
 # Tasks and Scheduling
 
-One loop: **start on schedule → find and click → wait for exit → wrap up and push**. This page covers when it runs, what happens, and where logs go.
+One loop: **start on schedule → drive the upstreams → judge the logs → wrap up and push**. 2.0 clicks no buttons and reads no screen by default; this page covers when it runs, what happens, and where logs go.
 
 > [简体中文](任务与定时) ｜ Back to [Home](Home-EN)
 
@@ -11,18 +11,20 @@ One loop: **start on schedule → find and click → wait for exit → wrap up a
 ```
 time reached / "Run now" pressed
    │
-   ├─ target already running? → bring to front instead of launching a second copy
    ├─ apply foreground policy (default: touch nothing)
-   ├─ launch MAA (if configured) → wait for window (60 s default)
-   ├─ multi-scale match → click "Link Start!" → wait in-game (120 s default)
-   ├─ wait for the game process to exit (7200 s default)
-   ├─ launch MaaEnd (if configured) → same match/wait cycle
-   ├─ minimise MAA / MaaEnd
+   ├─ write "run the queue directly" into MAA's active scheme (and mute its update/announcement popups) → launch MAA
+   ├─ readiness gate: no "connecting to emulator / Index 0, Type / LinkStartWithTasks" within 90 s → fail with a hint
+   ├─ tail MAA's debug\gui.log → all done / partially failed / emulator unreachable / no tasks / timeout / stopped
+   ├─ close MAA and restore its config byte for byte
+   ├─ launch MaaEnd with --autostart --instance <name> --quit-after-run → judge its stdout
+   ├─ teardown: close MaaEnd → close the Hypergryph launcher Games.exe (skipped with `keep_upstream`)
    ├─ push result (ServerChan / webhook / system notification)
    └─ write log, run count +1
 ```
 
-Any failing step is retried per "retries / interval". A final failure still wraps up: screenshot, failed `task.log`, failure notification.
+Any failing step is retried by error class (30 / 60 / 120 s backoff, with a circuit breaker after repeated identical failures). A final failure still wraps up: MAA's config is restored, a failed `task.log` is written and a failure notification is pushed (click mode also saves a screenshot).
+
+> Compatibility mode (`control: "click"`) has no injection or judgement steps — it keeps the 1.x flow: launch → find and click → wait for the process to exit → wrap up.
 
 ---
 

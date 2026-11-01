@@ -10,14 +10,16 @@
 | --- | --- |
 | **MAA** | MaaAssistantArknights, the Arknights automation assistant — one of the tools MaaAuto schedules |
 | **MaaEnd** | The Endfield automation assistant — the other scheduling target |
-| **MaaAuto** | This project: a scheduling shell that launches the tools, clicks for them, waits, and reports |
-| **Installer / updater** | MaaAuto-Installer: installs, upgrades via delta, rolls back, uninstalls |
-| **Link Start!** | The start button in MAA's bottom-right corner — one matching target |
+| **MaaAuto** | This project: a scheduling shell that launches the tools, drives them, judges the logs and reports |
+| **Installer / updater** | `MaaAutoInstaller/` (inside the main repo): installs, upgrades via delta, rolls back, uninstalls |
+| **Link Start!** | The start button in MAA's bottom-right corner — one matching target in click mode |
 | **Start Task** | The start button at the bottom of MaaEnd |
 
 ---
 
-## Automation
+## Automation (vision / clicking, compatibility mode)
+
+> These only matter with `control: "click"`; the default config-injection mode never looks at the screen.
 
 | Term | Meaning |
 | --- | --- |
@@ -30,8 +32,22 @@
 | **PostMessage** | Background window message click; no cursor use, but many programs ignore it |
 | **Click verify** | Compares pixels before/after a click to confirm it worked |
 | **Foreground handling / blacklist** | What to do with other apps before a run: nothing / close all / close listed ones |
-| **Process keep-alive** | Minimise MAA / MaaEnd after a run, restore them before the next |
+| **Keep upstreams** | `keep_upstream`: leave MAA / MaaEnd running after a run (they are closed by default) — mostly for debugging |
 | **Single instance** | One MaaAuto ↔ one MAA ↔ one MaaEnd; multi-instance is unsupported |
+
+---
+
+## 2.0 concepts
+
+| Term | Meaning |
+| --- | --- |
+| **Config injection** | Writing "run directly" and friends into MAA's active scheme before launch; restored byte for byte afterwards |
+| **Log judgement** | Reading MAA's `debug/gui.log` and MaaEnd's stdout to decide the result; "cannot tell" is never treated as success |
+| **Readiness gate** | MAA must show a connect/start marker within 90 s, otherwise the run fails with a hint |
+| **Run control** | The settings group holding control mode, MaaEnd instance, retries, update timing and keep-upstreams |
+| **First-run wizard** | Four steps: paths → tasks and instance → schedule and push → read-only checks |
+| **Self-check** | Read-only tray check: paths, config folder, task queue, MaaEnd's closing task, upstream schedule conflicts |
+| **Judgement rules** | `resources/log_rules.json`, updatable remotely (same channel as announcements) |
 
 ---
 

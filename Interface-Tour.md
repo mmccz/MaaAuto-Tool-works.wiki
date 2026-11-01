@@ -22,19 +22,22 @@ Three pages, one sidebar (swipe left/right also switches).
 
 ## Settings
 
-Seven groups, with jump tabs at the top:
+Eight groups, with jump tabs at the top:
 
 | Group | Contents |
 | --- | --- |
 | Paths | MAA, MaaEnd, ServerChan SendKey, webhook |
+| Run control (2.0) | control mode (inject / click), MaaEnd instance, stage retries, update timing, keep upstreams, launcher process |
 | Process & timeouts | emulator / PC game process names, wait-for-window, game start, game exit timeouts, retries |
-| Vision & click | search scope, threshold, scale range, click mode, click verify, template dir, capture template, test match |
+| Vision & click (compatibility) | only shown when control mode is "Click": search scope, threshold, scale range, click mode, click verify, template dir, capture template, test match |
 | Foreground | do nothing / close all foreground apps / close blacklist only |
 | Schedule & push | enable schedule, times, weekdays, autostart |
 | Appearance | theme, accent, background image, UI scale, animation, language |
 | General | system notification, close to tray, kill related processes on exit, auto check, auto download, channel, log retention |
 
 **There is no Save button** — every change is written immediately and takes effect at once. Item-by-item details: [Settings Reference](Settings-Reference).
+
+> The default config-injection mode never looks at the screen, so the whole vision group is collapsed; switch control mode to "Click" to see it.
 
 ---
 

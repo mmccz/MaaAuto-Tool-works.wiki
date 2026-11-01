@@ -1,6 +1,6 @@
 # Settings Reference
 
-What each of the seven groups does, its default, and when you actually need to touch it.
+What each of the eight groups does, its default, and when you actually need to touch it.
 
 > [简体中文](设置参考) ｜ Back to [Home](Home-EN) ｜ Settings live in `config/config.json` (inside the install dir). **Do not hand-edit it while the app runs** — the app rewrites the whole file.
 
@@ -8,112 +8,130 @@ What each of the seven groups does, its default, and when you actually need to t
 
 ## 1. Paths
 
-| Item | Default | Notes |
+| Setting | Default | Notes |
 | --- | --- | --- |
 | MAA path | empty | `MAA.exe`; empty skips the MAA stage |
 | MaaEnd path | empty | `MaaEnd.exe`; empty skips the MaaEnd stage |
-| ServerChan SendKey | empty | WeChat push, key from [sct.ftqq.com](https://sct.ftqq.com/); empty disables it |
-| Webhook URL | empty | POSTs `{title, content}`; can be used together with SendKey |
+| ServerChan SendKey | empty | WeChat push, from [sct.ftqq.com](https://sct.ftqq.com/); empty = no push |
+| Webhook URL | empty | Custom HTTP endpoint, POSTs `{title, content}`; can be combined with SendKey |
 
-When both are set the order is **MAA → MaaEnd**.
+With both paths set the order is **MAA → MaaEnd**; leaving both empty is an error.
 
 ---
 
-## 2. Process and timeouts
+## 2. Run control (new in 2.0)
 
-| Item | Default | Notes | When to change |
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Control mode | Config injection | "Inject" writes MAA's config before launch (recommended); "Click" is the 1.x find-and-click path (compatibility mode) |
+| MaaEnd instance | empty = last used | Passed as `--autostart --instance <name>`; pick the right one when MaaEnd holds several instances |
+| Stage retries | 3 / 30 s | Classified backoff (30 / 60 / 120 s); repeated identical failures trip a circuit breaker |
+| Update timing | Between two runs | A new version never interrupts the current run; after a failure auto-retry pauses for 24 hours |
+| Keep upstreams | off | off = each stage closes its own process; on = keep them for debugging (minimised) |
+| Game launcher process | `Games.exe` | Tree-killed (`taskkill /F /T`, children included) when the MaaEnd stage ends; `Launcher.exe` is the bootstrap — do not list it; empty = leave it alone |
+
+> The matching/clicking group only appears when control mode is "Click"; values you already have are kept and restored when you switch back.
+
+---
+
+## 3. Process & timeouts
+
+| Setting | Default | Notes | When to change |
 | --- | --- | --- | --- |
-| Emulator process | `MuMuPlayer.exe` | decides whether the emulator is running | another emulator |
-| PC game process | `Endfield.exe` | decides whether the PC game is running | different executable name |
-| Wait for window | 60 s | time allowed for the window to appear | very slow cold starts |
-| Game start | 120 s | from click to in-game | low-end machines |
-| Game exit | 7200 s | longest wait for a run to end | rarely |
-| Retries / interval | 3 / 30 s | retry policy after a failed match | unstable loads |
-| Emulator minimum runtime | 60 s | a crash right after launch counts as failure; `0` disables | very slow emulators |
+| Emulator process | `MuMuPlayer.exe` | Used to tell whether the emulator is running | another emulator (LDPlayer, BlueStacks…) |
+| Game process | `Endfield.exe` | Used to tell whether the game is running | different executable name |
+| Window timeout | 60 s | How long to wait for a window after launch | very slow cold starts |
+| Game start timeout | 120 s | From launch to in-game | low-end machines |
+| Game exit timeout | 7200 s | Maximum wait for one session | usually leave it |
+| Retries / interval | 3 / 30 s | Retry policy for matching (click mode only) | flaky network/loading |
+| Min emulator runtime | 60 s | An emulator that dies sooner counts as failure (`0` = off) | very slow emulators |
 
 ---
 
-## 3. Vision and click
+## 4. Matching & clicking (compatibility mode)
 
-| Item | Default | Notes |
+> This group only appears when control mode is "Click". The default config-injection mode never looks at the screen, so an upstream redesign cannot break it; if injection ever misbehaves you can switch back to clicking from the Self-check window.
+
+| Setting | Default | Notes |
 | --- | --- | --- |
-| Search scope | target window | `window` = client area only; `screen` = whole screen |
-| Match threshold | 0.80 | higher = stricter; lower it for misses, raise it for false hits |
-| Scale range / step | 0.60–2.00 / 0.05 | covers different DPI and window sizes |
-| Click mode | SendInput | real mouse click; `PostMessage` is a background message (experimental, many games ignore it) |
-| Activate before click | on | brings the target to front; **when off, only background clicks are allowed** |
-| Restore cursor | on | puts the mouse back afterwards |
-| Click offset | 0 / 0 | pixel nudge for a consistently off-centre hit |
-| Click verify | on | compares pixels before/after to confirm the click landed |
-| Template dir | empty = `config/templates` | point it at your own folder |
+| Search scope | Target window | `window` = client area only; `screen` = whole screen |
+| Match threshold | 0.80 | Higher = stricter |
+| Scale range / step | 0.60–2.00 / 0.05 | Covers DPI and window-size differences |
+| Click mode | SendInput | Real mouse click; `PostMessage` sends background messages (experimental, many games ignore it) |
+| Activate before click | on | Brings the target forward first; **when off only background clicks are allowed** |
+| Restore cursor | on | Puts the mouse back afterwards |
+| Click offset | 0 / 0 | Hit-point nudge in pixels |
+| Click verification | on | Compares pixels afterwards to confirm the click worked |
+| Template folder | empty = `config/templates` | Point at your own templates |
 
-### Two buttons
+### The two buttons
 
-| Button | Purpose |
+| Button | What it does |
 | --- | --- |
-| Capture template | select the button on screen, save as `config/templates/*.png`; **same-name files override built-ins** and apply immediately; the dialog reports a self-check score, redo below 0.85 |
-| Test match | runs one match with current settings; reports score / scale / coordinates and **does not click** |
+| Capture template | Select the button region and save it into `config/templates/*.png`; **same-name files override the bundled ones** and apply at once. The dialog reports a self-check score — re-capture below 0.85 |
+| Test match | Runs one match with the current settings; reports score / scale / coordinates and **never clicks** |
 
-> If "Link Start!" suddenly cannot be found after an MAA update, run "Test match" first; if the score is below the threshold, re-capture the template (MAA has changed button rendering before).
+> If "Link Start!" suddenly stops matching after a MAA update, run "Test match" first and re-capture when the score is below the threshold. This only affects click mode.
 
 ---
 
-## 4. Foreground handling
+## 5. Foreground handling
 
-| Mode | Behaviour | Risk |
+| Mode | Notes | Risk |
 | --- | --- | --- |
-| Do nothing (default) | leaves other apps alone | none |
-| Close all foreground apps | closes every visible foreground window (system processes, emulator, MAA / MaaEnd excluded) | **high**: unsaved documents are lost |
-| Blacklist only | closes only listed processes, comma separated, e.g. `WeChat.exe,QQ.exe`; picker available | low |
+| Do nothing (default) | Leaves other programs alone | none |
+| Close all foreground apps | Closes every visible foreground window except system processes, the emulator and MAA / MaaEnd | **high**: unsaved documents are lost |
+| Close blacklist only | Closes only listed processes (comma separated, e.g. `WeChat.exe,QQ.exe`); can be picked from a process list | low |
 
-Keep "minimise main window during tasks" on — MaaAuto's own window tends to cover MAA's buttons.
+Keep "minimise main window during runs" on — MaaAuto's own window can cover MAA's buttons (especially in click mode).
 
 ---
 
-## 5. Schedule and push
+## 6. Schedule & push
 
-| Item | Notes |
+| Setting | Notes |
 | --- | --- |
-| Enable schedule | home page then shows "next run" |
-| Times | add several, e.g. 08:00, 20:30; a given minute runs once |
-| Weekdays | trigger only on selected days; none selected = every day |
-| Autostart | start MaaAuto at logon |
-| System notification | tray balloon on completion |
-| Test button | verifies SendKey / webhook |
+| Enable schedule | Shows "Next run" on the home page |
+| Time slots | Multiple times (e.g. 08:00, 20:30); one run per minute at most |
+| Weekdays | Only these days trigger; none selected = every day |
+| Start with Windows | Launches MaaAuto at sign-in |
+| System notification | Tray balloon when a run ends |
+| Test push | The "Test" button verifies SendKey / webhook |
 
-How the scheduler actually behaves (catch-up, de-duplication): [Tasks and Scheduling](Tasks-and-Scheduling).
+Catch-up and de-duplication rules: [Tasks and Scheduling](Tasks-and-Scheduling).
 
 ---
 
-## 6. Appearance
+## 7. Appearance
 
-| Item | Options |
+| Setting | Options |
 | --- | --- |
-| Theme | follow system / light / dark |
-| Accent | 8 presets + colour picker, live |
-| Background image | opacity, blur (0–60), fit (cover / contain / stretch / tile) |
-| UI scale | 100% / 125% / 150%, applied immediately; "Restart" rebuilds the window fully |
-| Animation | page transition on/off |
-| Language | Chinese / English, applied immediately |
+| Theme | system / light / dark |
+| Accent colour | 8 presets + colour picker, immediate |
+| Background image | opacity, blur (0–60), fit mode (fill / contain / stretch / tile) |
+| UI scale | 100% / 125% / 150%, applies instantly; the "Restart" button rebuilds the window |
+| Animations | page transition switch |
+| Language | 中文 / English, applies instantly |
 
 ---
 
-## 7. General
+## 8. General
 
-| Item | Default | Notes |
+| Setting | Default | Notes |
 | --- | --- | --- |
-| System notification | on | success / failure / aborted balloon |
-| Close to tray | on | X minimises instead of quitting |
-| Kill related processes on exit | on | stops MAA / emulator when quitting |
-| Auto check for updates | on | 5 s after start, in a background thread |
-| Auto download and update | off | updates as soon as a new version is found; waits for a running task |
-| Update channel | stable | `beta` also sees pre-releases |
-| Log retention | 90 days | older `logs` folders are cleaned at start; `0` keeps everything |
+| System notifications | on | tray balloons for success / failure / aborted |
+| Close to tray | on | the X minimises instead of quitting |
+| Close related processes on exit | on | also closes MAA / the emulator on exit |
+| Auto check for updates | on | background check 5 s after start |
+| Auto download and install | off | installs new versions by itself; waits for a running task to finish |
+| Update channel | stable | `beta` includes pre-releases |
+| Log retention (days) | 90 | older `logs` folders are cleaned at start; `0` = keep everything |
+| Re-run wizard / Self-check | — | two 2.0 buttons to reopen the read-only checks at any time |
 
 ---
 
-## Other fields in the config file
+## What else is in the config file
 
-`config/config.json` also holds runtime state maintained by the app — do not edit by hand: `run_count`, `last_run_time`, `window_geometry`, `tutorial_seen`, `announcements_seen`, `last_trigger_date`.
+`config/config.json` also holds runtime fields maintained by the app (do not hand-edit): `run_count`, `last_run_time`, `last_trigger_key`, `window_geometry`, `tutorial_seen`, `announcements_seen`, `setup_wizard_seen`, `config_version`.
 
-> Legacy: the pre-1.4 single time field `execute_time` is still readable, but `schedule_times` wins whenever it is present.
+> **Old configs are migrated in place** (`config_version` 4): the pre-1.4 single-time field `execute_time` is still read (when `schedule_times` exists it wins); users who tuned the vision settings keep click mode (`control: "click"`).
