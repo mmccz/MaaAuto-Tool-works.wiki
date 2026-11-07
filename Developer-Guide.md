@@ -144,7 +144,7 @@ py MaaAutoInstaller\build_release.py --source-dir <app dir> --delta-auto
 
 # 3) verify artefacts
 py MaaAutoInstaller\tools\verify_release.py <version>
-py MaaAutoInstaller\tools\verify_release_meta.py <version>
+py MaaAutoInstaller\tools\verify_release_meta.py mmccz/MaaAuto-Tool-works <version>
 ```
 
 Release SOP:
